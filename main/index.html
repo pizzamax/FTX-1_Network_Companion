@@ -1196,6 +1196,7 @@
           </div>
           <div class="ft8-ctrls">
             <button type="button" class="ft8-btn" id="ft8EnableBtnMain">DECODER OFF</button>
+            <button type="button" class="ft8-btn" id="ft8SaveBtnMain" title="Save all decoded messages to a CSV file">SAVE</button>
             <button type="button" class="ft8-btn" id="ft8ClearBtnMain">CLEAR</button>
           </div>
         </div>
@@ -1228,6 +1229,7 @@
           </div>
           <div class="ft8-ctrls">
             <button type="button" class="ft8-btn" id="ft8EnableBtnSub">DECODER OFF</button>
+            <button type="button" class="ft8-btn" id="ft8SaveBtnSub" title="Save all decoded messages to a CSV file">SAVE</button>
             <button type="button" class="ft8-btn" id="ft8ClearBtnSub">CLEAR</button>
           </div>
         </div>
@@ -3238,7 +3240,9 @@ const ft8Chans = ['Main', 'Sub'].map((name, idx) => {
     resampleAcc: 0,
     resampleSum: 0,
     resampleCount: 0,
+    log: [], // every decoded message since page load (never trimmed); written out by SAVE
     enableBtn: document.getElementById('ft8EnableBtn' + name),
+    saveBtn: document.getElementById('ft8SaveBtn' + name),
     clearBtn: document.getElementById('ft8ClearBtn' + name),
     syncBadge: document.getElementById('ft8SyncBadge' + name),
     progressFill: document.getElementById('ft8ProgressFill' + name),
@@ -3251,12 +3255,41 @@ const ft8Chans = ['Main', 'Sub'].map((name, idx) => {
     f.enableBtn.textContent = f.enabled ? 'DECODER ON' : 'DECODER OFF';
     if (f.enabled) openFt8Map(); // must run inside the click handler or popup blockers reject it
   });
+  f.saveBtn.addEventListener('click', () => ft8SaveLog(f));
   f.clearBtn.addEventListener('click', () => {
     f.msgBody.innerHTML = '';
     f.msgBody.appendChild(f.emptyRow);
+    f.log.length = 0;
   });
   return f;
 });
+
+// Write the full decode log of one channel to a CSV file.
+function ft8CsvField(v) {
+  let s = String(v);
+  // Messages come off the air: stop spreadsheet apps from treating them as formulas
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+function ft8SaveLog(f) {
+  if (f.log.length === 0) { f.saveBtn.title = 'No decoded messages to save yet'; return; }
+  const rows = ['UTC_Date,UTC_Time,SNR_dB,DT_s,Dial_MHz,Audio_Hz,Message'];
+  for (const r of f.log) {
+    rows.push([
+      r.date, r.utc, r.db, r.dt.toFixed(1),
+      r.dial > 0 ? (r.dial / 1e6).toFixed(6) : '', r.freq, ft8CsvField(r.msg)
+    ].join(','));
+  }
+  const iso = new Date().toISOString();
+  const stamp = iso.slice(0, 10).replace(/-/g, '') + '_' + iso.slice(11, 19).replace(/:/g, '');
+  const name = 'ftx1_ft8_' + f.name.toLowerCase() + '_' + stamp + 'Z.csv';
+  const url = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  f.saveBtn.title = name + ' (' + f.log.length + ' messages) saved';
+}
 
 // Low-pass filtered decimation audio feeder (any input rate -> 6400Hz)
 function ft8FeedAudio(f, samples, inRate) {
@@ -3307,7 +3340,7 @@ function ft8GetWorker() {
   ft8Worker.onmessage = (e) => {
     const r = e.data;
     const f = ft8Chans[r.idx];
-    for (const m of r.results) addFt8Message(f, r.utc, m.snr, m.dt, m.freq, m.msg, r.dialHz);
+    for (const m of r.results) addFt8Message(f, r.utc, m.snr, m.dt, m.freq, m.msg, r.dialHz, r.date);
   };
   ft8Worker.onerror = (e) => { console.error('FT8 worker error:', e.message); };
   return ft8Worker;
@@ -3327,8 +3360,10 @@ function runFt8Decode(f, utcDate, periodSec) {
   }
 
   const slotStartMs = Math.floor(utcDate.getTime() / (FT8_PERIOD_SEC * 1000)) * (FT8_PERIOD_SEC * 1000);
-  const utc = new Date(slotStartMs).toISOString().substr(11, 8);
-  ft8GetWorker().postMessage({ idx: f.idx, utc, dialHz: f.idx === 0 ? curFreqMain : curFreqSub, audio }, [audio.buffer]);
+  const slotIso = new Date(slotStartMs).toISOString();
+  const utc = slotIso.substr(11, 8);
+  const date = slotIso.substr(0, 10);
+  ft8GetWorker().postMessage({ idx: f.idx, utc, date, dialHz: f.idx === 0 ? curFreqMain : curFreqSub, audio }, [audio.buffer]);
 }
 
 // FT8 messages come off the air, so they are untrusted: escape everything that is put into markup
@@ -3336,7 +3371,7 @@ function escapeHtml(v) {
   return String(v).replace(/[&<>"'`]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 }
 
-function addFt8Message(f, utc, db, dt, freq, msg, dialHz) {
+function addFt8Message(f, utc, db, dt, freq, msg, dialHz, date) {
   if (f.emptyRow.parentNode) {
     f.emptyRow.parentNode.removeChild(f.emptyRow);
   }
@@ -3362,10 +3397,8 @@ function addFt8Message(f, utc, db, dt, freq, msg, dialHz) {
 
   f.msgBody.insertBefore(tr, f.msgBody.firstChild);
 
-  // Keep maximum 80 messages in list
-  while (f.msgBody.children.length > 80) {
-    f.msgBody.removeChild(f.msgBody.lastChild);
-  }
+  // No limit on the list: everything stays until CLEAR or page reload
+  f.log.push({ date, utc, db, dt, freq, msg, dial });
 
   ft8PublishSpot(f, msg, db, dial);
 }
@@ -4174,7 +4207,7 @@ if (typeof self !== 'undefined' && typeof self.postMessage === 'function') {
     const t0 = Date.now();
     let results = [];
     try { results = ft8DecodeSlot(job.audio); } catch (err) { /* a bad slot must not kill the worker */ }
-    self.postMessage({ idx: job.idx, utc: job.utc, dialHz: job.dialHz, ms: Date.now() - t0, results });
+    self.postMessage({ idx: job.idx, utc: job.utc, date: job.date, dialHz: job.dialHz, ms: Date.now() - t0, results });
   };
 }
 </script>
