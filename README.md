@@ -42,7 +42,7 @@ FTX-1
 
 | Item | Requirement |
 | --- | --- |
-| Board | ESP32-S3 (tested with the **ESP32-S3-DevKitC-1**; see "Recommended board" below) |
+| Board | ESP32-S3 whose **USB-OTG port supplies 5 V (VBUS)** (tested with the **Freenove ESP32-S3 board, FNK0099**; see "Recommended board" below) |
 | Flash | **4 MB or more** (two OTA slots use 3.4 MB; the default configuration assumes **16 MB**) |
 | PSRAM | Not required |
 | Network | A LAN with Wi-Fi (2.4 GHz) |
@@ -51,9 +51,17 @@ FTX-1
 
 ### Recommended board
 
-This project targets the **ESP32-S3-DevKitC-1**, a development board from Espressif, the maker of the ESP32. It is an entry-level, inexpensive board and is easy to get from online shops such as Amazon. You can start using it with just a USB cable to your PC.
+This project is tested with a board from Freenove ([FNK0099](https://store.freenove.com/products/fnk0099), see "How to connect it" for details). It follows the layout of the **ESP32-S3-DevKitC-1**, the development board from Espressif, the maker of the ESP32: two USB ports, a USB-to-UART bridge and an ESP32-S3-WROOM-1 module. Boards like this are inexpensive and easy to get from online shops such as Amazon. You can start using one with just a USB cable to your PC.
 
-The author uses a compatible board from Freenove (see "How to connect it" for details). Compatible boards with the same layout (two USB ports, a USB-to-UART bridge, an ESP32-S3-WROOM-1 module) should work the same way.
+Boards with the same layout may work the same way, but **not every board does** (see the caution below). The official Espressif ESP32-S3-DevKitC-1 has **not been tested** with this project.
+
+> **Caution: the USB-OTG port must supply 5 V (VBUS).**
+> The ESP32-S3 acts as the USB host (the parent side) toward the FTX-1. A USB host has to supply 5 V to the device through the USB cable (this 5 V line is called **VBUS**), and a device often uses it to notice that it has been connected. Without it, the FTX-1 may not be recognized at all.
+> The ESP32-S3 chip cannot supply this by itself: it depends on how the **board** is built, and some boards do not supply it at all. For example, in the circuit diagram of Espressif's official ESP32-S3-DevKitC-1 (v1.1), the VBUS of the USB-OTG port is connected so that power can only flow *into* the board, and there is no path that sends the board's 5 V *out* to the FTX-1.
+> This project does not control VBUS, and its settings cannot fix it. Before you buy a board, check the product page or the circuit diagram for a description such as "USB host" or "VBUS output (5 V) on the USB-OTG port". If you cannot tell, choose the board the author uses.
+> If you already have a board and the FTX-1 is not recognized, see "Troubleshooting".
+>
+> The author has confirmed operation only with the Freenove FNK0099, on the actual board: the FTX-1 is recognized and works with it. Freenove does not publish a circuit diagram for this board, so this rests on testing the real board, not on the diagram.
 
 A bare board can short against metal or wiring around the radio, or collect dust. Putting it in a case is recommended if needed. When choosing one, keep the following in mind.
 
@@ -63,7 +71,7 @@ A bare board can short against metal or wiring around the radio, or collect dust
 
 ### How to connect it
 
-The ESP32-S3-DevKitC-1 has two USB ports. Use them as follows.
+A board like this has two USB ports. Use them as follows.
 
 | Port | Connect to | When |
 | --- | --- | --- |
@@ -78,7 +86,7 @@ The label for each port is printed on the board (the silkscreen), next to the po
 - **Use USB cables that carry data.** A charge-only cable does not work for either port.
 - **The connector shapes depend on the board.** The official ESP32-S3-DevKitC-1 has two **Micro-USB** ports (see Espressif's [user guide](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html)), while the FTX-1 has a **USB Type-C** port. Choose the cable or adapter to match the connector on your board and on the FTX-1.
 - **The author's setup (one example):** a compatible board from Freenove ([FNK0099](https://store.freenove.com/products/fnk0099), with two **USB Type-C** ports) connected to the FTX-1 with a good-quality data cable that has **USB Type-C on both ends** (not a charge-only cable). Because both sides are Type-C, one such cable is enough.
-- The ESP32-S3 acts as the USB host (the parent side), and the FTX-1 is the device it reads from.
+- The ESP32-S3 acts as the USB host (the parent side), and the FTX-1 is the device it reads from. For this, the USB-OTG port of the board must supply 5 V (see the caution under "Recommended board").
 
 > **Do not expose it to the Internet.** The firmware takes a reasonable level of security into account, but it is not designed to have a port open to the Internet (for example by port forwarding on your router). Use it only on a trusted LAN at home. See "Security notes" for details.
 
@@ -602,6 +610,7 @@ So that the radio cannot be put into transmit over the network, the CAT commands
 - `ftx-1c.local` does not open: check that it is on the same LAN / subnet, and try opening the IP address from the log directly.
 - The browser refuses the connection: check that you opened `https://`, not `http://`.
 - The device is not recognized: it may not be UAC 1.0, or a hub may not supply enough power.
+- The FTX-1 is not detected at all, even though the FTX-1 is on and the cable is a data cable: the **USB-OTG port of your board may not be supplying 5 V (VBUS)**. Check that you used the USB-OTG port (not the USB-UART one). Then read the product page or the circuit diagram of the board for "USB host" or "VBUS output". If you have a multimeter, you can measure between the VBUS pin and GND of the USB-OTG port while the board is powered through the USB-UART port: about 5 V should appear. If it does not, this board cannot be used as it is, and the practical fix is to use a board that supplies it (see the caution under "Recommended board").
 - The CAT connection starts about 3 seconds after the FTX-1's USB device appears. This wait is intentional: nothing is sent to the radio while it is still starting up. Then the firmware asks `ID;` once at each CAT-1 RATE, in this order: the rate that worked last time, 115200, 38400 (the radio's factory setting), 19200, 9600, 4800. You do not have to set the rate in this firmware. If no rate gets an answer (`ID` + 4 digits), it tries again every 5 seconds. Check the `cat` lines in the serial log: they show the rate found, every command sent at start-up (`TX`), the radio's answers (`RX`), and any `?;` (the radio's error answer).
 - The scope (waterfall) does not match the frequency shown for VFO A / VFO B: this rarely happens. Please be kind to the rig and press the **A→B (A=B)** button to set the frequencies again.
 
@@ -631,6 +640,7 @@ Short explanations of the technical terms used in this document.
 ### USB and the board
 
 - **USB-OTG port**: the ESP32-S3 port that goes to the FTX-1. The ESP32-S3 acts as the USB host (the parent side).
+- **VBUS**: the 5 V power line inside a USB cable. The USB host (here, the ESP32-S3 board) supplies it to the device. Whether the USB-OTG port outputs it depends on the board.
 - **USB-UART port**: the port for a PC (flashing, the serial menu) and for power.
 - **UAC (USB Audio Class)**: the standard USB audio specification. The FTX-1 appears to a computer as a "USB microphone" in this way.
 - **CDC**: a standard USB class for serial communication.
