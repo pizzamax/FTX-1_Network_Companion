@@ -274,6 +274,10 @@ esp_err_t usb_audio_read(uint8_t *buf, uint32_t size, uint32_t *bytes_read, Tick
         return ESP_ERR_TIMEOUT;
     }
     if (s_streaming) {
+        const uint32_t frame_bytes = s_fmt.channels * s_fmt.subframe_size;
+        if (frame_bytes > 0) {
+            size = (size / frame_bytes) * frame_bytes;
+        }
         ret = uac_host_device_read(s_mic_handle, buf, size, bytes_read, timeout);
     }
     xSemaphoreGive(s_lock);

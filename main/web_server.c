@@ -151,9 +151,10 @@ static void stream_task(void *arg)
     s_st_starts++;
     ESP_LOGI(TAG, "Stream started (%s)", ctx->wav ? "wav" : "pcm");
     uint32_t idle_reads = 0;
+    uint32_t carry_len = 0;
     while (err == ESP_OK) {
         uint32_t n = 0;
-        esp_err_t r = usb_audio_read(s_chunk, chunk_bytes, &n, STREAM_READ_TIMEOUT);
+        esp_err_t r = usb_audio_read(s_chunk + carry_len, chunk_bytes - carry_len, &n, STREAM_READ_TIMEOUT);
         if (r == ESP_ERR_TIMEOUT) {
             s_st_usb_timeouts++;
             // Without USB audio nothing is sent, so a vanished client would never be noticed and
@@ -165,6 +166,7 @@ static void stream_task(void *arg)
                                                                                          : chunk_bytes;
                 memset(s_chunk, 0, silence);
                 err = httpd_resp_send_chunk(req, (const char *)s_chunk, silence);
+                carry_len = 0;
             }
             continue;
         }
@@ -172,18 +174,26 @@ static void stream_task(void *arg)
         if (r != ESP_OK) {
             break;   // device gone
         }
-        if (n > chunk_bytes) {
-            n = chunk_bytes;   // never send more than the buffer holds
+        uint32_t total = carry_len + n;
+        if (total > chunk_bytes) {
+            total = chunk_bytes;
         }
-        const int64_t t0 = esp_timer_get_time();
-        err = httpd_resp_send_chunk(req, (const char *)s_chunk, n);
-        const int64_t dt = esp_timer_get_time() - t0;
-        s_st_chunks++;
-        if (dt > SLOW_SEND_US) {
-            s_st_slow_sends++;
+        uint32_t send_len = (total / frame_bytes) * frame_bytes;
+        carry_len = total - send_len;
+        if (send_len > 0) {
+            const int64_t t0 = esp_timer_get_time();
+            err = httpd_resp_send_chunk(req, (const char *)s_chunk, send_len);
+            const int64_t dt = esp_timer_get_time() - t0;
+            s_st_chunks++;
+            if (dt > SLOW_SEND_US) {
+                s_st_slow_sends++;
+            }
+            if ((uint32_t)(dt / 1000) > s_st_max_send_ms) {
+                s_st_max_send_ms = (uint32_t)(dt / 1000);
+            }
         }
-        if ((uint32_t)(dt / 1000) > s_st_max_send_ms) {
-            s_st_max_send_ms = (uint32_t)(dt / 1000);
+        if (carry_len > 0 && send_len > 0) {
+            memmove(s_chunk, s_chunk + send_len, carry_len);
         }
     }
     ESP_LOGI(TAG, "Stream ended");

@@ -68,6 +68,7 @@ A bare board can short against metal or wiring around the radio, or collect dust
 - Both USB ports must stay usable (see "How to connect it" below for what each one is for).
 - You must be able to reach the BOOT / RST buttons on the board.
 - On many boards the Wi-Fi antenna is on the board itself, so a resin case is the safer choice over a metal one.
+- 3D-printable cases designed for dual-port ESP32-S3 boards (such as the [QRV-Link enclosure](https://github.com/jonnyborbs/qrv-link/tree/main/enclosure)) work well.
 
 ### How to connect it
 
@@ -368,13 +369,13 @@ Enter Host name without ".local" [Current: ftx-1c] (a-z, 0-9, '-'; DEFAULT to re
 
 Opening `https://ftx-1c.local/` in your browser provides a full-featured transceiver console:
 
-- **Dual VFO Displays & Controls**:
-  - **MAIN (VFO-A)**: Highlighted in sky blue. Mapped to the L-channel audio (left ear).
-  - **SUB (VFO-B)**: Highlighted in mint green. Mapped to the R-channel audio (right ear).
+- **Dual VFO Displays & Controls (Radio-Matching Layout)**:
+  - **SUB (VFO-B, Left)**: Highlighted in mint green. Positioned on the left to match the physical FTX-1 front panel, mapped to left-ear audio.
+  - **MAIN (VFO-A, Right)**: Highlighted in sky blue. Positioned on the right to match the physical FTX-1 front panel, mapped to right-ear audio.
   - **Band & Mode Switching**: Instant single-click selection across 160m–70cm bands and standard amateur modes (LSB, USB, CW, AM, FM, DATA-L, DATA-U, DATA-F, RTTY, PSK, C4FM).
   - **Tuning Dial & Step Controls**: Smooth frequency adjustment via mouse drag, wheel scrolling, and step buttons (◀ / ▶).
-  - **VFO Swap / Copy**: `A⇄B` (swap), `A→B`, and `B→A` helper buttons.
-- **Spectrum Scope & Waterfall**:
+  - **VFO Swap / Copy**: `B⇄A` (swap), `B➔A (B=A)`, and `B🠔A (A=B)` helper buttons.
+- **Spectrum Scope & Waterfall (Left = SUB / Right = MAIN)**:
   - Real-time audio FFT visualization. Automatically selects the optimal SPAN per mode (CW: 1 kHz, AM/FM: 6 kHz, SSB/DATA: 3.5 kHz) with manual override (1k / 2.5k / 3.5k / 6k).
 - **Pseudo Squelch**:
   - Variance-based detection for AM and level-based detection for FM/SSB, with independent L/R channel gating.
