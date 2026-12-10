@@ -68,7 +68,7 @@ FTX-1
 - USB ポートが 2 つとも使えること（接続先は次の「接続のしかた」を参照）。
 - 基板上の BOOT / RST ボタンに指が届くこと。
 - 多くの製品では Wi-Fi のアンテナが基板に載っているため、金属製のケースは避け、樹脂製のものが無難です。
-- 2 ポートの ESP32-S3 基板向けに設計された 3D プリンタ用ケース（[QRV-Link エンクロージャー](https://github.com/jonnyborbs/qrv-link/tree/main/enclosure) など）も活用できます。
+- 2 ポートの ESP32-S3 基板向けに設計された 3D プリンタ用ケース（[QRV-Link エンクロージャー](https://github.com/jonnyborbs/qrv-link/tree/main/enclosure)。情報提供: KF5DEY Mike 氏）も活用できます。
 
 ### 接続のしかた
 

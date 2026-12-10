@@ -68,7 +68,7 @@ A bare board can short against metal or wiring around the radio, or collect dust
 - Both USB ports must stay usable (see "How to connect it" below for what each one is for).
 - You must be able to reach the BOOT / RST buttons on the board.
 - On many boards the Wi-Fi antenna is on the board itself, so a resin case is the safer choice over a metal one.
-- 3D-printable cases designed for dual-port ESP32-S3 boards (such as the [QRV-Link enclosure](https://github.com/jonnyborbs/qrv-link/tree/main/enclosure)) work well.
+- 3D-printable cases designed for dual-port ESP32-S3 boards (such as the [QRV-Link enclosure](https://github.com/jonnyborbs/qrv-link/tree/main/enclosure), thanks to Mike / KF5DEY for the pointer) work well.
 
 ### How to connect it
 
