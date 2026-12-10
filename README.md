@@ -466,7 +466,7 @@ So the player page ([`main/index.html`](main/index.html)) has a pseudo squelch t
 
 ### L and R are judged separately
 
-The FTX-1 USB audio is 48 kHz stereo: L is MAIN (VFO-A) and R is SUB (VFO-B). This does not change with the frequency band.
+The FTX-1 USB audio is 48 kHz stereo: L is SUB (VFO-B) and R is MAIN (VFO-A). This does not change with the frequency band.
 By default ("judge L and R separately") each channel has its own gate, so when only one side receives, the other stays closed.
 Below the meter, the level, swing, and open/closed state of each channel are shown. If it misbehaves, adjust the thresholds using those numbers.
 

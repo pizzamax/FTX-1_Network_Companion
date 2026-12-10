@@ -1459,7 +1459,7 @@ const MAX_LATENCY = 0.8;
 
 let abort = null;
 let ctx = null;
-let scopeAnalysers = [null, null]; // [MAIN(left), SUB(right)]
+let scopeAnalysers = [null, null]; // [MAIN, SUB]
 let speakerGains = [null, null];   // per-channel speaker gain nodes (mute switches)
 const speakerMuted = [false, false];
 
@@ -1920,7 +1920,7 @@ async function start() {
     }
     await ctx.resume();
 
-    // Playback bus: the radio stream is split per channel (Ch 0 = MAIN, Ch 1 = SUB;
+    // Playback bus: the stream is split per channel (after decode: Ch 0 = MAIN, Ch 1 = SUB;
     // mono feeds both). Each channel is tapped by its own analyser (pre-mute, so
     // scope keeps running) and routed to speakers matching the rig layout (Left = SUB, Right = MAIN).
     const mix = ctx.createGain();
@@ -1931,7 +1931,7 @@ async function start() {
     speakerGains = [0, 1].map((i) => {
       const g = ctx.createGain();
       splitter.connect(g, ch >= 2 ? i : 0);
-      // Radio USB audio: Ch 0 = MAIN, Ch 1 = SUB.
+      // Decoded channels (already reordered from the radio's L = SUB / R = MAIN): Ch 0 = MAIN, Ch 1 = SUB.
       // Screen & rig layout: SUB is on the left, MAIN is on the right.
       // Route SUB (Ch 1) -> Left output (0) and MAIN (Ch 0) -> Right output (1).
       g.connect(merger, 0, ch >= 2 ? (1 - i) : i);
@@ -1981,8 +1981,10 @@ async function start() {
 
       const d = decode(pending, ch, width);
       pending = pending.slice(d.used);
-      // The radio's USB audio is [left = MAIN, right = SUB] and follows a VFO swap (SV;),
-      // so no channel reordering is done here.
+      // The radio's USB audio is [left = SUB, right = MAIN] and follows a VFO swap (SV;).
+      // Reorder it here so that everything downstream (scope, FT8, squelch, REC, MUTE, speakers)
+      // can keep using index 0 = MAIN and 1 = SUB.
+      if (d.channels.length >= 2) d.channels.reverse();
       recFeed(d.channels, rate);
       sqShowLevel(squelch.process(d.channels, sqCfgs, sqBusyBypass.checked && radioBusy));
       ft8Chans.forEach((f, i) => {
@@ -3232,7 +3234,7 @@ const FT8_SAMPLE_RATE = 6400; // 6400 Hz downsampled audio (1024-point FFT = exa
 const FT8_PERIOD_SEC = 15;
 const FT8_SLOT_SAMPLES = FT8_SAMPLE_RATE * FT8_PERIOD_SEC; // 96,000 samples @ 6.4kHz
 
-// One independent decoder state per receiver channel (left = MAIN, right = SUB)
+// One independent decoder state per receiver channel (index 0 = MAIN, 1 = SUB)
 const ft8Chans = ['Main', 'Sub'].map((name, idx) => {
   const f = {
     name, idx,
