@@ -1186,40 +1186,7 @@
       </div>
       <div class="scope-rate-row"><span id="scopeRateText">48.0 kHz AUDIO</span></div>
 
-      <!-- FT8 Live Decoder Panels (SUB / MAIN) -->
-      <div class="ft8-panel">
-        <div class="ft8-header">
-          <div class="ft8-title">
-            <span class="ft8-icon">📻</span>
-            <span>FT8 DECODER <span class="sub-tag">SUB</span></span>
-            <span class="ft8-sync-badge" id="ft8SyncBadgeSub">SYNC: 00s</span>
-          </div>
-          <div class="ft8-ctrls">
-            <button type="button" class="ft8-btn" id="ft8EnableBtnSub">DECODER OFF</button>
-            <button type="button" class="ft8-btn" id="ft8SaveBtnSub" title="Save all decoded messages to a CSV file">SAVE</button>
-            <button type="button" class="ft8-btn" id="ft8ClearBtnSub">CLEAR</button>
-          </div>
-        </div>
-        <div class="ft8-progress-bar"><div class="ft8-progress-fill" id="ft8ProgressFillSub"></div></div>
-        <div class="ft8-list-container">
-          <table class="ft8-table">
-            <thead>
-              <tr>
-                <th style="width:68px">UTC</th>
-                <th style="width:42px">dB</th>
-                <th style="width:40px">DT</th>
-                <th style="width:75px">Dial(MHz)</th>
-                <th style="width:65px">Audio(Hz)</th>
-                <th>Message</th>
-              </tr>
-            </thead>
-            <tbody id="ft8MsgBodySub">
-              <tr class="ft8-placeholder" id="ft8EmptyRowSub"><td colspan="6">Listening for FT8 signals on 15s interval...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
+      <!-- FT8 Live Decoder Panels (MAIN / SUB) -->
       <div class="ft8-panel">
         <div class="ft8-header">
           <div class="ft8-title">
@@ -1248,6 +1215,39 @@
             </thead>
             <tbody id="ft8MsgBodyMain">
               <tr class="ft8-placeholder" id="ft8EmptyRowMain"><td colspan="6">Listening for FT8 signals on 15s interval...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ft8-panel">
+        <div class="ft8-header">
+          <div class="ft8-title">
+            <span class="ft8-icon">📻</span>
+            <span>FT8 DECODER <span class="sub-tag">SUB</span></span>
+            <span class="ft8-sync-badge" id="ft8SyncBadgeSub">SYNC: 00s</span>
+          </div>
+          <div class="ft8-ctrls">
+            <button type="button" class="ft8-btn" id="ft8EnableBtnSub">DECODER OFF</button>
+            <button type="button" class="ft8-btn" id="ft8SaveBtnSub" title="Save all decoded messages to a CSV file">SAVE</button>
+            <button type="button" class="ft8-btn" id="ft8ClearBtnSub">CLEAR</button>
+          </div>
+        </div>
+        <div class="ft8-progress-bar"><div class="ft8-progress-fill" id="ft8ProgressFillSub"></div></div>
+        <div class="ft8-list-container">
+          <table class="ft8-table">
+            <thead>
+              <tr>
+                <th style="width:68px">UTC</th>
+                <th style="width:42px">dB</th>
+                <th style="width:40px">DT</th>
+                <th style="width:75px">Dial(MHz)</th>
+                <th style="width:65px">Audio(Hz)</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody id="ft8MsgBodySub">
+              <tr class="ft8-placeholder" id="ft8EmptyRowSub"><td colspan="6">Listening for FT8 signals on 15s interval...</td></tr>
             </tbody>
           </table>
         </div>
