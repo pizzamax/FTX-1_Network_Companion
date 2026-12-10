@@ -134,7 +134,43 @@ Third-party components fetched at build time (the ESP-IDF and the components und
 
 ---
 
-## Development environment setup
+## Quick Start: Using Pre-built Binaries (Easiest)
+
+If you simply want to install the companion on your ESP32-S3 without setting up a build environment:
+
+Official pre-built binaries are automatically built by GitHub Actions in clean, reproducible Espressif containers with SHA-256 checksums published on the [GitHub Releases](https://github.com/pizzamax/FTX-1_Network_Companion/releases) page.
+
+### 1. Initial flashing via USB serial
+
+1. Download the binary package files from the latest [GitHub Release](https://github.com/pizzamax/FTX-1_Network_Companion/releases):
+   - `bootloader.bin`
+   - `partition-table.bin`
+   - `ftx1_companion.bin`
+2. Connect your ESP32-S3's **USB-UART port** to your PC.
+3. Flash the binaries using `esptool`:
+   ```bash
+   pip install esptool
+   esptool.py --chip esp32s3 -p PORT -b 460800 --before default_reset --after hard_reset write_flash \
+     0x0 bootloader.bin \
+     0x8000 partition-table.bin \
+     0x10000 ftx1_companion.bin
+   ```
+   *(Replace `PORT` with `/dev/cu.usbserial-*` on macOS, `/dev/ttyUSB0` on Linux, or `COM3` on Windows)*
+
+4. Open the serial monitor (115200 bps) to configure your Wi-Fi SSID, password, and OTA update password (see [Interactive setup over serial](#2-interactive-setup-over-the-usb-uart-serial-console-stored-in-nvs)).
+
+### 2. Updating an existing installation (OTA over Wi-Fi)
+
+If your ESP32-S3 is already running FTX-1 Network Companion, download `ftx1_companion.bin` from the latest release and update over Wi-Fi without any cables:
+
+```bash
+read -rs PW
+curl -k -u "ota:$PW" -H "X-Requested-With: ftx1" -X POST --data-binary @ftx1_companion.bin https://ftx-1c.local/ota
+```
+
+---
+
+## Building from source (for developers / custom builds)
 
 ### Option A: Dev Container (recommended)
 

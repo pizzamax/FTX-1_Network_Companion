@@ -134,7 +134,43 @@ Issue の報告は歓迎します。ただし、対応は**ベストエフォー
 
 ---
 
-## 開発環境のセットアップ
+## クイックスタート: ビルド済みバイナリを使う（開発環境不要）
+
+ソースコードのコンパイルや開発環境（ESP-IDF / Docker）のセットアップを行わずに、手軽に ESP32-S3 で動かしたい場合の手順です。
+
+公式バイナリは GitHub Actions により Espressif 公式コンテナ上で自動ビルドされ、完全性検証用の SHA-256 チェックサムとともに [GitHub Releases](https://github.com/pizzamax/FTX-1_Network_Companion/releases) で公開されています。
+
+### 1. 初回のシリアル書き込み
+
+1. 最新の [GitHub Releases](https://github.com/pizzamax/FTX-1_Network_Companion/releases) から以下の 3 つのバイナリをダウンロードします:
+   - `bootloader.bin`
+   - `partition-table.bin`
+   - `ftx1_companion.bin`
+2. ESP32-S3 の **USB-UART ポート** を PC に接続します。
+3. `esptool` でバイナリを書き込みます:
+   ```bash
+   pip install esptool
+   esptool.py --chip esp32s3 -p PORT -b 460800 --before default_reset --after hard_reset write_flash \
+     0x0 bootloader.bin \
+     0x8000 partition-table.bin \
+     0x10000 ftx1_companion.bin
+   ```
+   *（`PORT` は macOS なら `/dev/cu.usbserial-*`、Linux なら `/dev/ttyUSB0`、Windows なら `COM3` 等）*
+
+4. シリアルモニタ（115200 bps）を開き、対話メニューで Wi-Fi の SSID・パスワードおよび OTA 更新用パスワードを設定します（「[シリアルコンソール対話メニューによる設定](#2-シリアルコンソール対話メニューによる設定nvs-保存)」を参照）。
+
+### 2. 導入済み環境のアップデート（Wi-Fi 経由の OTA）
+
+すでに本体が動作している場合は、PC とケーブル接続することなく、Releases からダウンロードした `ftx1_companion.bin` を Wi-Fi 経由で OTA アップデートできます:
+
+```bash
+read -rs PW
+curl -k -u "ota:$PW" -H "X-Requested-With: ftx1" -X POST --data-binary @ftx1_companion.bin https://ftx-1c.local/ota
+```
+
+---
+
+## ソースコードからビルドする場合（開発環境のセットアップ）
 
 ### 方法 A: Dev Container（推奨）
 
