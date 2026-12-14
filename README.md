@@ -413,10 +413,12 @@ Opening `https://ftx-1c.local/` in your browser provides a full-featured transce
   - **VFO Swap / Copy**: `B⇄A` (swap), `B➔A (B=A)`, and `B🠔A (A=B)` helper buttons.
 - **Spectrum Scope & Waterfall (Left = SUB / Right = MAIN)**:
   - Real-time audio FFT visualization. Automatically selects the optimal SPAN per mode (CW: 1 kHz, AM/FM: 6 kHz, SSB/DATA: 3.5 kHz) with manual override (1k / 2.5k / 3.5k / 6k).
+  - `WF BASE` sets the waterfall baseline, and `WF SPEED` sets how fast the waterfall scrolls (2 / 5 / 10 / 20 / 60 rows per second). Both are remembered per scope in the browser.
 - **Pseudo Squelch**:
   - Variance-based detection for AM and level-based detection for FM/SSB, with independent L/R channel gating.
 - **FT8 Real-Time Decoder & Live World Map**:
   - In-browser decoding via Web Worker on every 15-second slot.
+  - The decoders sit side by side to match the rig: SUB on the left, MAIN on the right, each with a colour-coded top border.
   - Clicking `DECODER ON` opens a separate live world map window (`/map`), plotting decoded grid locators in real time.
 - **Audio Recording (REC)**:
   - `REC MAIN` / `REC SUB` buttons save recent received audio directly as WAV files in the browser.
