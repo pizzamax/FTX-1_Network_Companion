@@ -46,7 +46,7 @@
   }
   .rig-chassis {
     width: 100%;
-    max-width: 1380px;
+    max-width: 1800px;
     background: linear-gradient(180deg, #1e242c 0%, #111419 100%);
     border: 2px solid #2d3748;
     border-radius: 10px;
@@ -178,7 +178,7 @@
   /* 3-Column Chassis Layout */
   .rig-body-grid {
     display: grid;
-    grid-template-columns: 270px minmax(420px, 1fr) 270px;
+    grid-template-columns: 290px minmax(420px, 1fr) 290px;
     gap: .55rem;
     align-items: start;
   }
@@ -559,8 +559,16 @@
   .scope-canvas {
     display: block;
     width: 100%;
-    height: 90px;
+    height: 210px;
     background: #020617;
+  }
+  .scope-base-row select {
+    font-size: .58rem;
+    background: #1e293b;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    border-radius: 3px;
+    padding: 0 .15rem;
   }
   .scope-rate-row {
     font-size: .58rem;
@@ -573,6 +581,14 @@
   .sub-tag { color: var(--accent-green); }
 
   /* FT8 Live Decoder Panel */
+  .ft8-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .4rem;
+    align-items: start;
+  }
+  .ft8-panel.ft8-sub { border-top: 3px solid var(--accent-green); }
+  .ft8-panel.ft8-main { border-top: 3px solid var(--accent-blue); }
   .ft8-panel {
     background: #0b1120;
     border: 1px solid #1e293b;
@@ -636,7 +652,7 @@
     transition: width 0.1s linear;
   }
   .ft8-list-container {
-    max-height: 105px;
+    max-height: 220px;
     overflow-y: auto;
     font-size: .68rem;
   }
@@ -935,6 +951,7 @@
   .hidden { display: none !important; }
 
   @media (max-width: 1020px) {
+    .ft8-pair { grid-template-columns: 1fr; }
     .rig-body-grid {
       grid-template-columns: 1fr;
     }
@@ -943,7 +960,7 @@
     }
   }
   @media (max-width: 680px) {
-    .screen-meters, .vfo-display-grid, .sq-grid, .scope-pair {
+    .screen-meters, .vfo-display-grid, .sq-grid, .scope-pair, .ft8-pair {
       grid-template-columns: 1fr;
     }
   }
@@ -1157,11 +1174,19 @@
               <button type="button" class="scope-span-btn" data-span="6000">6k</button>
             </div>
           </div>
-          <canvas id="scopeCanvasSub" class="scope-canvas" width="400" height="90"></canvas>
+          <canvas id="scopeCanvasSub" class="scope-canvas" width="600" height="210"></canvas>
           <div class="scope-base-row">
             <span title="Waterfall baseline: values at or below this are drawn black">WF BASE</span>
             <input type="range" id="wfBaseSub" min="0" max="200" step="1" value="0" aria-label="SUB waterfall baseline">
             <span class="scope-base-val" id="wfBaseValSub">0</span>
+            <span title="Waterfall scroll speed (rows per second)">WF SPEED</span>
+            <select id="wfSpeedSub" aria-label="SUB waterfall speed">
+              <option value="2">2/s</option>
+              <option value="5">5/s</option>
+              <option value="10">10/s</option>
+              <option value="20">20/s</option>
+              <option value="60">60/s</option>
+            </select>
           </div>
         </div>
         <div class="scope-container">
@@ -1176,18 +1201,60 @@
               <button type="button" class="scope-span-btn" data-span="6000">6k</button>
             </div>
           </div>
-          <canvas id="scopeCanvasMain" class="scope-canvas" width="400" height="90"></canvas>
+          <canvas id="scopeCanvasMain" class="scope-canvas" width="600" height="210"></canvas>
           <div class="scope-base-row">
             <span title="Waterfall baseline: values at or below this are drawn black">WF BASE</span>
             <input type="range" id="wfBaseMain" min="0" max="200" step="1" value="0" aria-label="MAIN waterfall baseline">
             <span class="scope-base-val" id="wfBaseValMain">0</span>
+            <span title="Waterfall scroll speed (rows per second)">WF SPEED</span>
+            <select id="wfSpeedMain" aria-label="MAIN waterfall speed">
+              <option value="2">2/s</option>
+              <option value="5">5/s</option>
+              <option value="10">10/s</option>
+              <option value="20">20/s</option>
+              <option value="60">60/s</option>
+            </select>
           </div>
         </div>
       </div>
       <div class="scope-rate-row"><span id="scopeRateText">48.0 kHz AUDIO</span></div>
 
       <!-- FT8 Live Decoder Panels (MAIN / SUB) -->
-      <div class="ft8-panel">
+      <div class="ft8-pair">
+      <div class="ft8-panel ft8-sub">
+        <div class="ft8-header">
+          <div class="ft8-title">
+            <span class="ft8-icon">📻</span>
+            <span>FT8 DECODER <span class="sub-tag">SUB</span></span>
+            <span class="ft8-sync-badge" id="ft8SyncBadgeSub">SYNC: 00s</span>
+          </div>
+          <div class="ft8-ctrls">
+            <button type="button" class="ft8-btn" id="ft8EnableBtnSub">DECODER OFF</button>
+            <button type="button" class="ft8-btn" id="ft8SaveBtnSub" title="Save all decoded messages to a CSV file">SAVE</button>
+            <button type="button" class="ft8-btn" id="ft8ClearBtnSub">CLEAR</button>
+          </div>
+        </div>
+        <div class="ft8-progress-bar"><div class="ft8-progress-fill" id="ft8ProgressFillSub"></div></div>
+        <div class="ft8-list-container">
+          <table class="ft8-table">
+            <thead>
+              <tr>
+                <th style="width:68px">UTC</th>
+                <th style="width:42px">dB</th>
+                <th style="width:40px">DT</th>
+                <th style="width:75px">Dial(MHz)</th>
+                <th style="width:65px">Audio(Hz)</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody id="ft8MsgBodySub">
+              <tr class="ft8-placeholder" id="ft8EmptyRowSub"><td colspan="6">Listening for FT8 signals on 15s interval...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ft8-panel ft8-main">
         <div class="ft8-header">
           <div class="ft8-title">
             <span class="ft8-icon">📻</span>
@@ -1219,38 +1286,6 @@
           </table>
         </div>
       </div>
-
-      <div class="ft8-panel">
-        <div class="ft8-header">
-          <div class="ft8-title">
-            <span class="ft8-icon">📻</span>
-            <span>FT8 DECODER <span class="sub-tag">SUB</span></span>
-            <span class="ft8-sync-badge" id="ft8SyncBadgeSub">SYNC: 00s</span>
-          </div>
-          <div class="ft8-ctrls">
-            <button type="button" class="ft8-btn" id="ft8EnableBtnSub">DECODER OFF</button>
-            <button type="button" class="ft8-btn" id="ft8SaveBtnSub" title="Save all decoded messages to a CSV file">SAVE</button>
-            <button type="button" class="ft8-btn" id="ft8ClearBtnSub">CLEAR</button>
-          </div>
-        </div>
-        <div class="ft8-progress-bar"><div class="ft8-progress-fill" id="ft8ProgressFillSub"></div></div>
-        <div class="ft8-list-container">
-          <table class="ft8-table">
-            <thead>
-              <tr>
-                <th style="width:68px">UTC</th>
-                <th style="width:42px">dB</th>
-                <th style="width:40px">DT</th>
-                <th style="width:75px">Dial(MHz)</th>
-                <th style="width:65px">Audio(Hz)</th>
-                <th>Message</th>
-              </tr>
-            </thead>
-            <tbody id="ft8MsgBodySub">
-              <tr class="ft8-placeholder" id="ft8EmptyRowSub"><td colspan="6">Listening for FT8 signals on 15s interval...</td></tr>
-            </tbody>
-          </table>
-        </div>
       </div>
     </div>
 
@@ -1681,7 +1716,7 @@ function makeScope(name, idx) {
   const sctx = canvas.getContext('2d');
   const wfCanvas = document.createElement('canvas');
   wfCanvas.width = canvas.width;
-  wfCanvas.height = canvas.height / 2;
+  wfCanvas.height = Math.round(canvas.height * 0.6) - 16;   // row history = waterfall area (see render())
   const wfCtx = wfCanvas.getContext('2d');
   const sc = { idx, spanHz: 3500, lastMode: null }; // Default: 3.5kHz (SSB / DATA); follows the mode, see followModeSpan()
 
@@ -1703,6 +1738,21 @@ function makeScope(name, idx) {
     try { localStorage.setItem(WF_BASE_KEY, String(wfBase)); } catch (e) {}
   });
 
+  // Waterfall scroll speed (rows per second); the spectrum trace itself always runs at full frame rate.
+  const WF_SPEED_KEY = 'wf_speed_v1_' + name;
+  const speedSel = document.getElementById('wfSpeed' + name);
+  let wfRowsPerSec = 60;
+  try {
+    const saved = parseInt(localStorage.getItem(WF_SPEED_KEY), 10);
+    if (Array.from(speedSel.options).some(o => parseInt(o.value, 10) === saved)) wfRowsPerSec = saved;
+  } catch (e) {}
+  speedSel.value = String(wfRowsPerSec);
+  speedSel.addEventListener('change', () => {
+    wfRowsPerSec = parseInt(speedSel.value, 10) || 60;
+    try { localStorage.setItem(WF_SPEED_KEY, String(wfRowsPerSec)); } catch (e) {}
+  });
+  let wfLastRow = 0;
+
   const btns = document.querySelectorAll('.scope-spans[data-scope="' + name + '"] .scope-span-btn[data-span]');
   sc.setSpan = function (hz) {
     sc.spanHz = hz;
@@ -1720,7 +1770,7 @@ function makeScope(name, idx) {
     const w = canvas.width;
     const h = canvas.height;
     const BAR_H = 16; // frequency ruler under the waterfall
-    const specH = h * 0.52;
+    const specH = h * 0.4;
     const wfH = h - specH - BAR_H;
     const an = scopeAnalysers[idx];
 
@@ -1796,33 +1846,37 @@ function makeScope(name, idx) {
     sctx.textAlign = 'left';
     for (const l of dbLines) sctx.fillText(l.db + 'dB', 2, l.y - 2);
 
-    wfCtx.drawImage(wfCanvas, 0, 1);
-    const imgData = wfCtx.createImageData(w, 1);
-    for (let i = 0; i < w; i++) {
-      const bin = Math.min(maxBin, Math.floor((i / w) * maxBin));
-      const val = wfBase > 0 ? Math.max(0, (fData[bin] - wfBase) * 255 / (255 - wfBase)) : fData[bin];
-      let r = 0, g = 0, b = 0;
-      if (val < 60) {
-        b = val * 4;
-      } else if (val < 120) {
-        b = 255;
-        g = (val - 60) * 4;
-      } else if (val < 180) {
-        g = 255;
-        r = (val - 120) * 4;
-        b = 255 - r;
-      } else {
-        r = 255;
-        g = 255 - (val - 180) * 2;
-        b = (val - 180) * 4;
+    const nowMs = performance.now();
+    if (nowMs - wfLastRow >= 1000 / wfRowsPerSec - 4) {   // -4 ms: tolerate frame-time jitter
+      wfLastRow = nowMs;
+      wfCtx.drawImage(wfCanvas, 0, 1);
+      const imgData = wfCtx.createImageData(w, 1);
+      for (let i = 0; i < w; i++) {
+        const bin = Math.min(maxBin, Math.floor((i / w) * maxBin));
+        const val = wfBase > 0 ? Math.max(0, (fData[bin] - wfBase) * 255 / (255 - wfBase)) : fData[bin];
+        let r = 0, g = 0, b = 0;
+        if (val < 60) {
+          b = val * 4;
+        } else if (val < 120) {
+          b = 255;
+          g = (val - 60) * 4;
+        } else if (val < 180) {
+          g = 255;
+          r = (val - 120) * 4;
+          b = 255 - r;
+        } else {
+          r = 255;
+          g = 255 - (val - 180) * 2;
+          b = (val - 180) * 4;
+        }
+        const o = i * 4;
+        imgData.data[o] = r;
+        imgData.data[o + 1] = g;
+        imgData.data[o + 2] = b;
+        imgData.data[o + 3] = 255;
       }
-      const o = i * 4;
-      imgData.data[o] = r;
-      imgData.data[o + 1] = g;
-      imgData.data[o + 2] = b;
-      imgData.data[o + 3] = 255;
+      wfCtx.putImageData(imgData, 0, 0);
     }
-    wfCtx.putImageData(imgData, 0, 0);
     sctx.drawImage(wfCanvas, 0, specH, w, wfH);
     freqLines(specH, specH + wfH, 'rgba(226, 232, 240, 0.28)');
 
@@ -2987,9 +3041,7 @@ const notchSub = makeNotchControl('Sub', true);
 // decoded or displayed under the wrong dial frequency.
 function resetChannelAudio(idx) {
   ft8Chans[idx].ring.fill(0);
-  ft8Chans[idx].resampleAcc = 0;
-  ft8Chans[idx].resampleSum = 0;
-  ft8Chans[idx].resampleCount = 0;
+  if (ft8Chans[idx].rsHist) ft8Chans[idx].rsHist.fill(0);
   scopes[idx].clearWaterfall();
 }
 
@@ -3242,9 +3294,8 @@ const ft8Chans = ['Main', 'Sub'].map((name, idx) => {
     ring: new Float32Array(FT8_SLOT_SAMPLES),
     ringIdx: 0,
     decodedInPeriod: false,
-    resampleAcc: 0,
-    resampleSum: 0,
-    resampleCount: 0,
+    rsHist: null,   // FIR history of ft8FeedAudio (see <ft8-resample>)
+    rsPos: 0, rsCnt: 0, rsT: 0,
     log: [], // every decoded message since page load (never trimmed); written out by SAVE
     enableBtn: document.getElementById('ft8EnableBtn' + name),
     saveBtn: document.getElementById('ft8SaveBtn' + name),
@@ -3296,24 +3347,75 @@ function ft8SaveLog(f) {
   f.saveBtn.title = name + ' (' + f.log.length + ' messages) saved';
 }
 
-// Low-pass filtered decimation audio feeder (any input rate -> 6400Hz)
+// <ft8-resample>
+// Low-pass filtered decimation audio feeder (any input rate -> 6400 Hz).
+// A plain average over 7.5 samples droops by about 1.5 dB at 2 kHz and 3 dB at 2.8 kHz and lets signals
+// above 3.2 kHz fold back into the FT8 band (a 12 kHz recording even decoded one station 800 Hz off). A
+// Hann-windowed sinc is flat up to about 2.7 kHz (-6 dB at 3 kHz) and more than 40 dB down from 3.3 kHz.
+// The output instants are not whole input samples (ratio 7.5 at 48 kHz), so the filter is evaluated at the
+// exact fractional position: one coefficient set per 1/FT8_RS_PHASES of an input sample.
+const FT8_RS_TAPS_48K = 241;
+const FT8_RS_CUTOFF_HZ = 3000;
+const FT8_RS_PHASES = 256;
+const ft8ResamplerCache = new Map();
+function ft8Resampler(inRate) {
+  let r = ft8ResamplerCache.get(inRate);
+  if (r) return r;
+  let n = Math.round(FT8_RS_TAPS_48K * inRate / 48000);
+  n = Math.max(15, Math.min(481, n | 1));
+  const half = (n - 1) >> 1;
+  const fc = Math.min(FT8_RS_CUTOFF_HZ, 0.45 * inRate) / inRate;
+  const tab = new Float32Array(FT8_RS_PHASES * n);
+  for (let p = 0; p < FT8_RS_PHASES; p++) {
+    const frac = p / FT8_RS_PHASES;
+    let sum = 0;
+    for (let k = 0; k < n; k++) {
+      const x = (k - half) - frac;                       // distance of tap k from the output instant
+      const sinc = Math.abs(x) < 1e-9 ? 2 * fc : Math.sin(2 * Math.PI * fc * x) / (Math.PI * x);
+      const win = Math.abs(x) >= half + 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * x / (half + 1));
+      tab[p * n + k] = sinc * win;
+      sum += tab[p * n + k];
+    }
+    for (let k = 0; k < n; k++) tab[p * n + k] /= sum;   // unity gain at DC for every phase
+  }
+  r = { tab, n, half };
+  ft8ResamplerCache.set(inRate, r);
+  return r;
+}
+
 function ft8FeedAudio(f, samples, inRate) {
   if (!f.enabled || !samples || samples.length === 0) return;
   const ratio = inRate / FT8_SAMPLE_RATE;
+  const { tab, n, half } = ft8Resampler(inRate);
+  if (!f.rsHist || f.rsHist.length !== 2 * n) {
+    f.rsHist = new Float32Array(2 * n);   // every sample is stored twice so that the last n are contiguous
+    f.rsPos = 0;
+    f.rsCnt = 0;                          // input samples received so far
+    f.rsT = 0;                            // instant of the next output, in input samples
+  }
+  const hist = f.rsHist;
+  let pos = f.rsPos, cnt = f.rsCnt, t = f.rsT;
   for (let i = 0; i < samples.length; i++) {
-    f.resampleSum += samples[i];
-    f.resampleCount++;
-    f.resampleAcc += 1.0;
-    if (f.resampleAcc >= ratio) {
-      f.resampleAcc -= ratio;
-      const val = f.resampleSum / f.resampleCount;
-      f.resampleSum = 0;
-      f.resampleCount = 0;
-      f.ring[f.ringIdx] = val;
+    hist[pos] = hist[pos + n] = samples[i];
+    pos = pos + 1 === n ? 0 : pos + 1;
+    cnt++;
+    for (;;) {
+      let i0 = Math.floor(t);
+      let p = Math.floor((t - i0) * FT8_RS_PHASES + 0.5);
+      if (p >= FT8_RS_PHASES) { p -= FT8_RS_PHASES; i0++; }
+      if (i0 + half > cnt - 1) break;                  // the newest sample the filter needs has not arrived yet
+      const base = p * n;
+      const start = pos + (i0 - half) - (cnt - n);     // hist[pos] is input sample cnt - n
+      let acc = 0;
+      for (let k = 0; k < n; k++) acc += hist[start + k] * tab[base + k];
+      f.ring[f.ringIdx] = acc;
       f.ringIdx = (f.ringIdx + 1) % FT8_SLOT_SAMPLES;
+      t += ratio;
     }
   }
+  f.rsPos = pos; f.rsCnt = cnt; f.rsT = t;
 }
+// </ft8-resample>
 
 // FT8 Sync & Period Tracking (15s UTC Interval)
 setInterval(() => {
@@ -3661,6 +3763,144 @@ function computeCrc14(dataBytes, numBits) {
     }
   }
   return remainder;
+}
+
+// ---- Ordered-statistics decoding (OSD) --------------------------------------------------------------
+// Belief propagation gives up when too many of the 174 soft bits are wrong. OSD takes the 91 most reliable
+// bits that are linearly independent, treats them as the message (they fix the whole codeword), and also tries
+// every codeword that differs from that in one or two of them. A candidate is accepted only if
+//   1. its CRC-14 is right, and
+//   2. it differs from the received hard decisions in at most FT8_OSD_MAX_ERRORS of the 174 bits.
+// Test 2 matters: with 4000 candidates per signal and a 14-bit CRC, a wrong one would pass the CRC about every
+// fourth time. A random codeword differs from noise in about 87 +- 6.6 bits, a real weak signal in far fewer.
+// The CRC is linear, so f(c) = crc14(c[0..76]) ^ c[77..90] is carried along with the rows and a candidate is
+// checked with a 14-bit XOR; the full codeword is built only for the rare ones that pass.
+const FT8_OSD_ORDER = 2;
+const FT8_OSD_MAX_ERRORS = 24;
+let ft8OsdG = null;   // { rows: Uint32Array(91 * 6), f: Uint16Array(91) }: systematic generator, bit i of a word-packed row = codeword bit
+
+function ft8OsdInit() {
+  if (ft8OsdG) return ft8OsdG;
+  const H = [];
+  for (let m = 0; m < 83; m++) {
+    const row = [];
+    for (let i = 0; i < LDPC_NUM_ROWS[m]; i++) row.push(LDPC_NM[m * 7 + i] - 1);
+    H.push(row);
+  }
+  // Parity part of H, inverted by Gauss-Jordan on [Hp | I]
+  const Hp = [];
+  for (let m = 0; m < 83; m++) {
+    const r = new Uint8Array(166);
+    for (const n of H[m]) if (n >= 91) r[n - 91] ^= 1;
+    r[83 + m] = 1;
+    Hp.push(r);
+  }
+  for (let c = 0; c < 83; c++) {
+    let p = -1;
+    for (let r = c; r < 83; r++) if (Hp[r][c]) { p = r; break; }
+    const t = Hp[c]; Hp[c] = Hp[p]; Hp[p] = t;
+    for (let r = 0; r < 83; r++) {
+      if (r !== c && Hp[r][c]) for (let k = 0; k < 166; k++) Hp[r][k] ^= Hp[c][k];
+    }
+  }
+  const rows = new Uint32Array(91 * 6);
+  const f = new Uint16Array(91);
+  for (let i = 0; i < 91; i++) {
+    const rhs = new Uint8Array(83);
+    for (let m = 0; m < 83; m++) if (H[m].indexOf(i) >= 0) rhs[m] = 1;
+    rows[i * 6 + (i >> 5)] |= 1 << (i & 31);
+    for (let a = 0; a < 83; a++) {
+      let s = 0;
+      for (let m = 0; m < 83; m++) if (Hp[a][83 + m] && rhs[m]) s ^= 1;
+      if (s) { const col = 91 + a; rows[i * 6 + (col >> 5)] |= 1 << (col & 31); }
+    }
+    if (i < 77) {
+      const bytes = new Uint8Array(12);
+      bytes[i >> 3] = 1 << (7 - (i & 7));
+      f[i] = computeCrc14(bytes, 82);
+    } else {
+      f[i] = 1 << (13 - (i - 77));
+    }
+  }
+  ft8OsdG = { rows, f };
+  return ft8OsdG;
+}
+
+function ft8Pop32(x) {
+  x = x - ((x >>> 1) & 0x55555555);
+  x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+  return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24;
+}
+
+// llr[i] < 0 means bit i is 1. Returns the 174 codeword bits (Uint8Array) or null.
+function ft8Osd(llr) {
+  const G = ft8OsdInit();
+  const K = 91, W = 6;
+  const order = new Array(174);
+  for (let i = 0; i < 174; i++) order[i] = i;
+  order.sort((a, b) => Math.abs(llr[b]) - Math.abs(llr[a]));
+
+  const rows = new Uint32Array(G.rows);
+  const f = new Uint16Array(G.f);
+  const pivCol = new Int16Array(K).fill(-1);
+  let rank = 0;
+  for (let oi = 0; oi < 174 && rank < K; oi++) {
+    const col = order[oi];
+    const w = col >> 5, b = 1 << (col & 31);
+    let p = -1;
+    for (let r = 0; r < K; r++) if (pivCol[r] < 0 && (rows[r * W + w] & b)) { p = r; break; }
+    if (p < 0) continue;
+    pivCol[p] = col;
+    for (let r = 0; r < K; r++) {
+      if (r !== p && (rows[r * W + w] & b)) {
+        for (let k = 0; k < W; k++) rows[r * W + k] ^= rows[p * W + k];
+        f[r] ^= f[p];
+      }
+    }
+    rank++;
+  }
+  if (rank < K) return null;
+
+  // Hard decisions, and the codeword that agrees with them on the 91 basis bits
+  const hard = new Uint32Array(W);
+  for (let i = 0; i < 174; i++) if (llr[i] < 0) hard[i >> 5] |= 1 << (i & 31);
+  const c0 = new Uint32Array(W);
+  let f0 = 0;
+  for (let r = 0; r < K; r++) {
+    const pc = pivCol[r];
+    if (hard[pc >> 5] & (1 << (pc & 31))) {
+      for (let k = 0; k < W; k++) c0[k] ^= rows[r * W + k];
+      f0 ^= f[r];
+    }
+  }
+
+  let bestErr = FT8_OSD_MAX_ERRORS + 1;
+  const best = new Uint32Array(W);
+  const cand = new Uint32Array(W);
+  const consider = (r1, r2) => {
+    for (let k = 0; k < W; k++) {
+      cand[k] = c0[k] ^ (r1 >= 0 ? rows[r1 * W + k] : 0) ^ (r2 >= 0 ? rows[r2 * W + k] : 0);
+    }
+    let err = 0;
+    for (let k = 0; k < W; k++) err += ft8Pop32((cand[k] ^ hard[k]) >>> 0);
+    if (err < bestErr) { bestErr = err; best.set(cand); }
+  };
+  if (f0 === 0) consider(-1, -1);
+  for (let a = 0; a < K; a++) {
+    if ((f0 ^ f[a]) === 0) consider(a, -1);
+  }
+  if (FT8_OSD_ORDER >= 2) {
+    for (let a = 0; a < K; a++) {
+      const fa = f0 ^ f[a];
+      for (let b = a + 1; b < K; b++) {
+        if ((fa ^ f[b]) === 0) consider(a, b);
+      }
+    }
+  }
+  if (bestErr > FT8_OSD_MAX_ERRORS) return null;
+  const out = new Uint8Array(174);
+  for (let i = 0; i < 174; i++) out[i] = (best[i >> 5] >>> (i & 31)) & 1;
+  return out;
 }
 
 // Character tables for WSJT-X 77-bit standard unpacker
@@ -4034,9 +4274,113 @@ function ft8FineSync(bb, coarseStart) {
   return best;
 }
 
+// ---- Signal subtraction for the next pass ------------------------------------------------------
+// A strong station hides weaker ones that sit in its sidebands or on top of it. After a message has been
+// decoded its transmission is known exactly (the 79 tones), so it can be rebuilt and taken out of the
+// audio; the search is then run again on what is left.
+const FT8_MAX_PASSES = 3;
+
+// 79 tone numbers of a frame: Costas x3 plus the Gray-coded data symbols of the 174-bit codeword
+function ft8ToneSequence(plain) {
+  const tones = new Uint8Array(79);
+  for (let k = 0; k < 7; k++) {
+    tones[k] = FT8_COSTAS[k];
+    tones[36 + k] = FT8_COSTAS[k];
+    tones[72 + k] = FT8_COSTAS[k];
+  }
+  for (let s = 0; s < 58; s++) {
+    const v = (plain[s * 3] << 2) | (plain[s * 3 + 1] << 1) | plain[s * 3 + 2];
+    tones[s < 29 ? 7 + s : 14 + s] = FT8_GRAY_INV[v];
+  }
+  return tones;
+}
+
+// Complex amplitude of every symbol of a frame, measured against the known tone (amps[2s] = re, amps[2s+1] = im).
+// f0Hz = frequency of tone 0, startSample = first audio sample of the frame. Returns the captured energy,
+// which is largest when f0 and the start are right.
+function ft8SymbolAmps(audio, tones, f0Hz, startSample, amps) {
+  const SYM = 1024;
+  let energy = 0;
+  for (let s = 0; s < 79; s++) {
+    const w = 2.0 * Math.PI * (f0Hz + tones[s] * FT8_TONE_SPACING) / FT8_SAMPLE_RATE;
+    const first = startSample + s * SYM;
+    const lo = Math.max(0, first), hi = Math.min(audio.length, first + SYM);
+    let cr = 0, ci = 0;
+    if (hi > lo) {
+      const stepR = Math.cos(w), stepI = Math.sin(w);
+      let pr = Math.cos(w * lo), pi = -Math.sin(w * lo);   // e^{-j w n}
+      for (let n = lo; n < hi; n++) {
+        cr += audio[n] * pr;
+        ci += audio[n] * pi;
+        const nr = pr * stepR + pi * stepI;
+        pi = pi * stepR - pr * stepI;
+        pr = nr;
+      }
+    }
+    amps[2 * s] = cr;
+    amps[2 * s + 1] = ci;
+    energy += cr * cr + ci * ci;
+  }
+  return energy;
+}
+
+// Subtract a decoded frame from audio (in place). startBb / f0Hz come from the fine synchronisation; both are
+// refined here on the audio itself, because a baseband sample is 16 audio samples and the shift grid is 1 Hz.
+function ft8Subtract(audio, plain, f0Hz, startBb) {
+  const SYM = 1024;
+  const tones = ft8ToneSequence(plain);
+  const amps = new Float64Array(158);
+  let bestStart = startBb * FT8_BB_DECIM;
+  let bestF = f0Hz;
+  let bestE = ft8SymbolAmps(audio, tones, bestF, bestStart, amps);
+  const tryPoint = (st, f) => {
+    const e = ft8SymbolAmps(audio, tones, f, st, amps);
+    if (e > bestE) { bestE = e; bestStart = st; bestF = f; }
+  };
+  const st0 = bestStart;
+  for (let d = -12; d <= 12; d += 4) if (d !== 0) tryPoint(st0 + d, bestF);
+  const st1 = bestStart;
+  for (const d of [-2, 2]) tryPoint(st1 + d, bestF);
+  const f1 = bestF;
+  for (const df of [-0.5, -0.25, 0.25, 0.5]) tryPoint(bestStart, f1 + df);
+
+  ft8SymbolAmps(audio, tones, bestF, bestStart, amps);
+  for (let s = 0; s < 79; s++) {
+    const w = 2.0 * Math.PI * (bestF + tones[s] * FT8_TONE_SPACING) / FT8_SAMPLE_RATE;
+    const first = bestStart + s * SYM;
+    const lo = Math.max(0, first), hi = Math.min(audio.length, first + SYM);
+    if (hi <= lo) continue;
+    const ar = 2.0 * amps[2 * s] / SYM, ai = 2.0 * amps[2 * s + 1] / SYM;
+    const stepR = Math.cos(w), stepI = Math.sin(w);
+    let pr = Math.cos(w * lo), pi = Math.sin(w * lo);       // e^{+j w n}
+    for (let n = lo; n < hi; n++) {
+      audio[n] -= ar * pr - ai * pi;                        // Re(a e^{j w n})
+      const nr = pr * stepR - pi * stepI;
+      pi = pr * stepI + pi * stepR;
+      pr = nr;
+    }
+  }
+}
+
 // Decode one slot: audio = FT8_SLOT_SAMPLES samples at 6400 Hz, aligned to the slot boundary.
-// Returns [{ snr, dt, freq, msg }].
+// Returns [{ snr, dt, freq, msg }]. Every pass decodes what it can, takes those stations out of the audio and
+// searches again; it stops when a pass finds nothing new.
 function ft8DecodeSlot(audio) {
+  const results = [];
+  const decodedMessages = new Set();
+  const work = new Float32Array(audio);
+  for (let pass = 0; pass < FT8_MAX_PASSES; pass++) {
+    const found = ft8DecodePass(work, decodedMessages, results);
+    if (found.length === 0 || pass + 1 >= FT8_MAX_PASSES) break;
+    for (const s of found) ft8Subtract(work, s.plain, s.f0Hz, s.startBb);
+  }
+  return results;
+}
+
+// One search + decode pass over audio. New results are appended to `results`; returns the frames decoded
+// in this pass ({ plain, f0Hz, startBb }) so that they can be subtracted.
+function ft8DecodePass(audio, decodedMessages, results) {
+  const found = [];
   // 1. High-Resolution STFT Spectrogram Generation (371 slices of 1024-pt FFT, step = 256 samples / 0.040s)
   const step = 256;
   const numSlices = Math.floor((FT8_SLOT_SAMPLES - 1024) / step);
@@ -4114,8 +4458,6 @@ function ft8DecodeSlot(audio) {
     }
   }
 
-  const results = [];
-  const decodedMessages = new Set();
   const dataSyms = [];
   for (let i = 7; i <= 35; i++) dataSyms.push(i);
   for (let i = 43; i <= 71; i++) dataSyms.push(i);
@@ -4153,6 +4495,7 @@ function ft8DecodeSlot(audio) {
 
     // Try single-symbol soft bits first, then 2- and 3-symbol coherent combining
     let plain = null;
+    let lastLlr = null;
     for (const nsym of [1, 2, 3]) {
       const llr = ft8SoftBits(fine.z, fine.start, nsym, FT8_GRAY_INV);
       if (!llr) break;
@@ -4163,9 +4506,12 @@ function ft8DecodeSlot(audio) {
       const std = Math.sqrt(sumSq / 174);
       const normFactor = 5.0 / Math.max(1e-6, std);
       for (let i = 0; i < 174; i++) llr[i] = (llr[i] - mean) * normFactor;
+      lastLlr = llr;
       const r = bpDecode(llr, 35);
       if (r.errors === 0) { plain = r.plain; break; }
     }
+    // Belief propagation failed: ordered-statistics decoding on the most sensitive (3-symbol) soft bits
+    if (!plain && lastLlr) plain = ft8Osd(lastLlr);
     if (!plain) continue;
 
     // Pack 91 bits
@@ -4201,9 +4547,9 @@ function ft8DecodeSlot(audio) {
     const snrDb = Math.max(-28, Math.min(22, Math.round(10 * Math.log10(snrLinear))));
 
     results.push({ snr: snrDb, dt, freq: Math.round(cand.freq), msg });
+    found.push({ plain, f0Hz: cand.freq + cand.fineDf, startBb: cand.fineStart });
   }
-  return results;
-
+  return found;
 }
 
 if (typeof self !== 'undefined' && typeof self.postMessage === 'function') {
