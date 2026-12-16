@@ -63,6 +63,9 @@ static volatile uint32_t s_st_chunks;       // chunks sent
 static volatile uint32_t s_st_usb_timeouts; // 200 ms without USB audio data
 static volatile uint32_t s_st_slow_sends;   // sends slower than SLOW_SEND_US
 static volatile uint32_t s_st_max_send_ms;  // slowest send
+static volatile uint32_t s_st_partial;      // reads that ended inside an audio frame (a carry-over was needed)
+static volatile uint32_t s_st_dropped;      // bytes of such a partial frame thrown away (would shift L/R)
+static volatile uint32_t s_st_read_errors;  // usb_audio_read() failures other than a timeout
 static volatile uint32_t s_st_starts;       // streams started since boot
 
 // Connection diagnostics: every new TLS session costs tens of KB of internal RAM while it is set up,
@@ -148,6 +151,7 @@ static void stream_task(void *arg)
 
     usb_audio_flush();   // start from live audio, not stale buffered data
     s_st_chunks = s_st_usb_timeouts = s_st_slow_sends = s_st_max_send_ms = 0;
+    s_st_partial = s_st_dropped = s_st_read_errors = 0;
     s_st_starts++;
     ESP_LOGI(TAG, "Stream started (%s)", ctx->wav ? "wav" : "pcm");
     uint32_t idle_reads = 0;
@@ -166,12 +170,14 @@ static void stream_task(void *arg)
                                                                                          : chunk_bytes;
                 memset(s_chunk, 0, silence);
                 err = httpd_resp_send_chunk(req, (const char *)s_chunk, silence);
+                s_st_dropped += carry_len;
                 carry_len = 0;
             }
             continue;
         }
         idle_reads = 0;
         if (r != ESP_OK) {
+            s_st_read_errors++;
             break;   // device gone
         }
         uint32_t total = carry_len + n;
@@ -180,6 +186,9 @@ static void stream_task(void *arg)
         }
         uint32_t send_len = (total / frame_bytes) * frame_bytes;
         carry_len = total - send_len;
+        if (carry_len > 0) {
+            s_st_partial++;
+        }
         if (send_len > 0) {
             const int64_t t0 = esp_timer_get_time();
             err = httpd_resp_send_chunk(req, (const char *)s_chunk, send_len);
@@ -331,7 +340,8 @@ static esp_err_t status_handler(httpd_req_t *req)
                       ",\"uptime_s\":%lu,\"heap_free\":%lu,\"heap_min\":%lu,\"heap_block\":%lu,"
                       "\"int_free\":%lu,\"int_min\":%lu,\"int_block\":%lu,\"rssi\":%d,"
                       "\"conn_opened\":%lu,\"conn_closed\":%lu,"
-                      "\"stream\":{\"starts\":%lu,\"chunks\":%lu,\"usb_timeouts\":%lu,\"slow_sends\":%lu,\"max_send_ms\":%lu}}",
+                      "\"stream\":{\"starts\":%lu,\"chunks\":%lu,\"usb_timeouts\":%lu,\"slow_sends\":%lu,\"max_send_ms\":%lu,"
+                      "\"partial\":%lu,\"dropped\":%lu,\"read_errors\":%lu,\"xfer_errors\":%lu}}",
                       (unsigned long)(esp_timer_get_time() / 1000000),
                       (unsigned long)esp_get_free_heap_size(),
                       (unsigned long)esp_get_minimum_free_heap_size(),
@@ -343,7 +353,9 @@ static esp_err_t status_handler(httpd_req_t *req)
                       (unsigned long)s_st_conn_opened, (unsigned long)s_st_conn_closed,
                       (unsigned long)s_st_starts, (unsigned long)s_st_chunks,
                       (unsigned long)s_st_usb_timeouts, (unsigned long)s_st_slow_sends,
-                      (unsigned long)s_st_max_send_ms);
+                      (unsigned long)s_st_max_send_ms,
+                      (unsigned long)s_st_partial, (unsigned long)s_st_dropped,
+                      (unsigned long)s_st_read_errors, (unsigned long)usb_audio_transfer_errors());
     }
     return send_json(req, json, n, sizeof(json));
 }

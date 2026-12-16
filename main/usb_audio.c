@@ -52,6 +52,7 @@ static SemaphoreHandle_t s_lock;               // protects s_mic_handle / s_fmt 
 static uac_host_device_handle_t s_mic_handle;
 static usb_audio_format_t s_fmt;
 static bool s_streaming;
+static volatile uint32_t s_transfer_errors;    // UAC_HOST_DEVICE_EVENT_TRANSFER_ERROR count since boot
 
 static bool alt_supports_freq(const uac_host_dev_alt_param_t *p, uint32_t freq)
 {
@@ -113,6 +114,7 @@ static void uac_device_cb(uac_host_device_handle_t handle, const uac_host_device
         post_event(EVT_DISCONNECTED, 0, 0, handle);
         break;
     case UAC_HOST_DEVICE_EVENT_TRANSFER_ERROR:
+        s_transfer_errors++;
         ESP_LOGE(TAG, "Transfer error");
         break;
     default:
@@ -282,6 +284,11 @@ esp_err_t usb_audio_read(uint8_t *buf, uint32_t size, uint32_t *bytes_read, Tick
     }
     xSemaphoreGive(s_lock);
     return ret;
+}
+
+uint32_t usb_audio_transfer_errors(void)
+{
+    return s_transfer_errors;
 }
 
 void usb_audio_flush(void)

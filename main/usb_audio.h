@@ -55,6 +55,11 @@ bool usb_audio_get_format(usb_audio_format_t *fmt);
 esp_err_t usb_audio_read(uint8_t *buf, uint32_t size, uint32_t *bytes_read, TickType_t timeout);
 
 /**
+ * @brief Number of USB transfer errors reported by the UAC driver since boot
+ */
+uint32_t usb_audio_transfer_errors(void);
+
+/**
  * @brief Discard data currently buffered by the driver
  */
 void usb_audio_flush(void);
