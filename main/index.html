@@ -478,6 +478,13 @@
     background: #0284c7;
     color: #fff;
   }
+  .vfo-op-btn.active {
+    border-color: #f59e0b;
+    color: #f59e0b;
+  }
+  .vfo-op-btn.active .vfo-op-icon {
+    color: #f59e0b;
+  }
   .vfo-op-icon {
     font-size: .8rem;
     color: #38bdf8;
@@ -1147,6 +1154,10 @@
         <button type="button" class="vfo-op-btn" id="btnCopyAtoB" title="Copy MAIN to SUB (AB;)">
           <span class="vfo-op-icon">←</span> B ← A (A=B)
         </button>
+        <button type="button" class="vfo-op-btn" id="btnAudioLR" aria-pressed="false"
+                title="The radio's USB audio can put MAIN and SUB on the opposite sides. Click to swap which audio channel is MAIN and which is SUB (scope, FT8, squelch, REC, MUTE and speakers). Saved in this browser.">
+          <span class="vfo-op-icon">⇋</span> AUDIO L/R
+        </button>
         <div class="vfo-font-select-wrap" title="VFO frequency display font (saved in this browser)">
           <label for="vfoFontSelect" class="vfo-font-label">FONT</label>
           <select id="vfoFontSelect" class="vfo-font-select">
@@ -1492,6 +1503,11 @@ const BUFFER_SEC = 0.08;
 const PREBUFFER_SEC = 0.25;
 const MAX_LATENCY = 0.8;
 
+// Manual override of the channel order of the radio's USB audio (false: L = SUB, R = MAIN; true: L = MAIN, R = SUB)
+const AUDIO_LR_KEY = 'audio_lr_flipped_v1';
+let audioLRFlipped = false;
+try { audioLRFlipped = localStorage.getItem(AUDIO_LR_KEY) === '1'; } catch (e) {}
+
 let abort = null;
 let ctx = null;
 let scopeAnalysers = [null, null]; // [MAIN, SUB]
@@ -1500,6 +1516,23 @@ const speakerMuted = [false, false];
 
 function applySpeakerMute(i) {
   if (speakerGains[i]) speakerGains[i].gain.value = speakerMuted[i] ? 0 : 1;
+}
+
+{
+  const btn = document.getElementById('btnAudioLR');
+  const show = () => {
+    btn.classList.toggle('active', audioLRFlipped);
+    btn.setAttribute('aria-pressed', audioLRFlipped ? 'true' : 'false');
+  };
+  btn.addEventListener('click', () => {
+    audioLRFlipped = !audioLRFlipped;
+    try { localStorage.setItem(AUDIO_LR_KEY, audioLRFlipped ? '1' : '0'); } catch (e) {}
+    show();
+    // Audio already buffered, FT8 slot audio and the waterfall history belong to the old assignment
+    resetChannelAudio(0);
+    resetChannelAudio(1);
+  });
+  show();
 }
 
 ['Main', 'Sub'].forEach((name, i) => {
@@ -2035,10 +2068,11 @@ async function start() {
 
       const d = decode(pending, ch, width);
       pending = pending.slice(d.used);
-      // The radio's USB audio is [left = SUB, right = MAIN] and follows a VFO swap (SV;).
-      // Reorder it here so that everything downstream (scope, FT8, squelch, REC, MUTE, speakers)
-      // can keep using index 0 = MAIN and 1 = SUB.
-      if (d.channels.length >= 2) d.channels.reverse();
+      // The radio's USB audio is normally [left = SUB, right = MAIN], but the radio can put them on the
+      // opposite sides (it follows a VFO swap). Reorder it here so that everything downstream
+      // (scope, FT8, squelch, REC, MUTE, speakers) can keep using index 0 = MAIN and 1 = SUB.
+      // The AUDIO L/R button flips it by hand when the radio's order is the opposite one.
+      if (d.channels.length >= 2 && !audioLRFlipped) d.channels.reverse();
       recFeed(d.channels, rate);
       sqShowLevel(squelch.process(d.channels, sqCfgs, sqBusyBypass.checked && radioBusy));
       ft8Chans.forEach((f, i) => {

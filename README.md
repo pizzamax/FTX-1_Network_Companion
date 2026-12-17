@@ -468,7 +468,7 @@ So the player page ([`main/index.html`](main/index.html)) has a pseudo squelch t
 
 ### L and R are judged separately
 
-The FTX-1 USB audio is 48 kHz stereo: L is SUB (VFO-B) and R is MAIN (VFO-A). This does not change with the frequency band.
+The FTX-1 USB audio is 48 kHz stereo. By default L is treated as SUB (VFO-B) and R as MAIN (VFO-A), but the radio can put them on the opposite sides (it follows a VFO swap, and the order can also differ after power-on). If the MAIN and SUB audio / scopes are the wrong way round, press the **AUDIO L/R** button next to SWAP: it flips which audio channel is MAIN and which is SUB for the scopes, FT8, squelch, REC, MUTE and the speakers. The setting is saved in the browser. The screen layout (SUB left, MAIN right) does not change.
 By default ("judge L and R separately") each channel has its own gate, so when only one side receives, the other stays closed.
 Below the meter, the level, swing, and open/closed state of each channel are shown. If it misbehaves, adjust the thresholds using those numbers.
 
