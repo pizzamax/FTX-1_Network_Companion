@@ -24,6 +24,7 @@
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
+#include "lwip/sockets.h"
 #include "usb_audio.h"
 #include "web_auth.h"
 #include "web_server.h"
@@ -129,6 +130,9 @@ static void stream_task(void *arg)
     char rate_s[12], ch_s[4], width_s[4];
     const uint32_t frame_bytes = ctx->fmt.channels * ctx->fmt.subframe_size;
     const uint32_t chunk_bytes = (STREAM_CHUNK_BYTES / frame_bytes) * frame_bytes;
+
+    const int nodelay = 1;
+    setsockopt(httpd_req_to_sockfd(req), IPPROTO_TCP, TCP_NODELAY, &nodelay, sizeof(nodelay));
 
     httpd_resp_set_type(req, ctx->wav ? "audio/wav" : "application/octet-stream");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");

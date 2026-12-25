@@ -2039,6 +2039,7 @@ async function start() {
     let pending = new Uint8Array(0);
     let nextTime = 0;
     let isPrebuffering = true;
+    let needFadeIn = false;
     const squelch = makeSquelch(rate);
     const reader = res.body.getReader();
 
@@ -2084,18 +2085,30 @@ async function start() {
       const now = ctx.currentTime;
       if (nextTime < now) {
         diag.underruns++;
-        nextTime = now + 0.12;
-      } else if (nextTime - now > MAX_LATENCY) {
-        nextTime = now + 0.20;
+        nextTime = now + PREBUFFER_SEC;
+        needFadeIn = true;
       }
 
-      const buf = ctx.createBuffer(ch, d.frames, rate);
-      for (let c = 0; c < ch; c++) buf.copyToChannel(d.channels[c], c);
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(mix);
-      src.start(nextTime);
-      nextTime += d.frames / rate;
+      if (nextTime - now > MAX_LATENCY) {
+        // Let the already-queued audio drain instead of overlapping new buffers on top of it
+        needFadeIn = true;
+      } else {
+        if (needFadeIn) {
+          const fadeN = Math.min(d.frames, Math.ceil(rate * 0.005));
+          for (let c = 0; c < ch; c++) {
+            const arr = d.channels[c];
+            for (let i = 0; i < fadeN; i++) arr[i] *= (i + 1) / fadeN;
+          }
+          needFadeIn = false;
+        }
+        const buf = ctx.createBuffer(ch, d.frames, rate);
+        for (let c = 0; c < ch; c++) buf.copyToChannel(d.channels[c], c);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(mix);
+        src.start(nextTime);
+        nextTime += d.frames / rate;
+      }
 
       const procMs = performance.now() - tGot;
       if (procMs > diag.maxProcMs) diag.maxProcMs = procMs;
